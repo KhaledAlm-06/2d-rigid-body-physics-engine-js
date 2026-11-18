@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Impulse Rigid Body Physics Engine + SAT</title>
+  <style>
+    body { margin: 0; background: #0f172a; color: #e2e8f0; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+    canvas { border: 2px solid #334155; border-radius: 8px; background: #020617; cursor: crosshair; }
+    .controls { margin: 10px 0; display: flex; gap: 12px; align-items: center; }
+    button { background: #38bdf8; color: #0f172a; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h2>2D Impulse Physics Engine + SAT Polygons</h2>
+  <div class="controls">
+    <button id="spawnBox">Drop Box</button>
+    <button id="spawnHex">Drop Hexagon</button>
+    <button id="spawnCircle">Drop Circle</button>
+    <span>Click canvas to spawn bodies</span>
+  </div>
+  <canvas id="canvas" width="800" height="500"></canvas>
+  <script src="main.js"></script>
+  <script>
+    const { Vec2, CircleShape, PolygonShape, RigidBody, PhysicsWorld } = window.PhysicsEngine;
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const world = new PhysicsWorld(new Vec2(0, 380), 8);
+
+    // Static floor, ramp, and walls
+    world.addBody(new RigidBody(PolygonShape.createBox(820, 40), 400, 485, { mass: 0, restitution: 0.4, color: "#475569" }));
+    world.addBody(new RigidBody(PolygonShape.createBox(40, 520), -10, 250, { mass: 0, color: "#475569" }));
+    world.addBody(new RigidBody(PolygonShape.createBox(40, 520), 810, 250, { mass: 0, color: "#475569" }));
+    world.addBody(new RigidBody(PolygonShape.createBox(260, 20), 260, 290, { mass: 0, angle: 0.22, color: "#64748b" }));
+    world.addBody(new RigidBody(PolygonShape.createBox(240, 20), 560, 360, { mass: 0, angle: -0.2, color: "#64748b" }));
+
+    const palette = ["#38bdf8", "#a855f7", "#f59e0b", "#10b981", "#f43f5e"];
+    let idx = 0;
+
+    function spawn(type, x = 220 + Math.random() * 360, y = 40) {
+      const color = palette[idx++ % palette.length];
+      if (type === "circle") {
+        world.addBody(new RigidBody(new CircleShape(18 + Math.random() * 10), x, y, { mass: 2, restitution: 0.65, color }));
+      } else if (type === "hex") {
+        world.addBody(new RigidBody(PolygonShape.createRegular(6, 22), x, y, { mass: 2.5, angle: Math.random(), restitution: 0.35, color }));
+      } else {
+        world.addBody(new RigidBody(PolygonShape.createBox(38, 38), x, y, { mass: 2.2, angle: Math.random(), restitution: 0.3, color }));
+      }
+    }
+
+    for (let i = 0; i < 8; i++) spawn(["box", "hex", "circle"][i % 3], 180 + i * 65, 60 + (i % 2) * 50);
+
+    document.getElementById("spawnBox").onclick = () => spawn("box");
+    document.getElementById("spawnHex").onclick = () => spawn("hex");
+    document.getElementById("spawnCircle").onclick = () => spawn("circle");
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      spawn(["box", "hex", "circle"][idx % 3], e.clientX - rect.left, e.clientY - rect.top);
+    });
+
+    function render() {
+      world.step(1 / 60);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const b of world.bodies) {
+        ctx.fillStyle = b.color;
+        ctx.strokeStyle = "#f8fafc";
+        ctx.lineWidth = 1.5;
+        if (b.shape.type === "circle") {
+          ctx.beginPath();
+          ctx.arc(b.pos.x, b.pos.y, b.shape.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(b.pos.x, b.pos.y);
+          ctx.lineTo(b.pos.x + Math.cos(b.angle) * b.shape.radius, b.pos.y + Math.sin(b.angle) * b.shape.radius);
+          ctx.stroke();
+        } else {
+          const verts = b.shape.getWorldVertices(b.pos, b.angle);
+          ctx.beginPath();
+          ctx.moveTo(verts[0].x, verts[0].y);
+          for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+Project ID: 93
+Title: How Physics Engines Work
+Category: Physics Engine
+Language: JavaScript
+Source Tutorial URL: http://buildnewgames.com/gamephysics/
+
+SKILLS USED:
+- Separating Axis Theorem (SAT) collision detection for convex polygons
+- Rigid-body linear and angular dynamics (moment of inertia, torque, restitution)
+- Impulse-based normal and Coulomb tangential friction solvers
+- Baumgarte positional sink correction
+- Contact manifold generation across circles and polygons
+- Universal Node.js / HTML5 Canvas module design
+
+WHAT I LEARNED MAKING THIS:
+Implementing SAT alongside rotational impulse resolution highlighted the subtle distinction between resolving velocities and correcting overlaps: velocity impulses alone stop bodies from moving deeper into each other, but resting contacts under gravity still slowly drift inward due to discrete integration steps—requiring Baumgarte positional correction with a small slop tolerance to prevent stacking jitter. Including angular inertia terms (r x n)^2 / I inside the impulse denominator naturally turns off-center collisions into realistic spin.
